@@ -61,7 +61,7 @@ def explain(best, runner_up):
             f"Lowest average risk: {best.average_risk:.1f} against {runner_up.average_risk:.1f} "
             "on the next best route (0 is Low, 4 is No Travel)."
         )
-    return "Weather risk is about the same on the top routes, so the fastest one wins."
+    return "About the same weather risk as the next best route, and faster."
 
 
 def _miles(value):

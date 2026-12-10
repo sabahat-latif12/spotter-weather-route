@@ -73,8 +73,13 @@ class ThreeRoutesTests(SimpleTestCase):
 
     def test_skips_routes_that_are_the_same_too_slow_or_failed(self):
         nearly_same, too_slow, failed = straight_route(0.005), straight_route(0.2, hours=5), None
-        routes, _ = self.find([straight_route(0)], [nearly_same, too_slow, failed] * 2)
+        routes, _ = self.find([straight_route(0)], [nearly_same, too_slow, failed] * 3)
         self.assertEqual(len(routes), 1)
+
+    def test_settles_for_a_slow_route_when_there_is_nothing_better(self):
+        slow = straight_route(0.2, hours=3.5)
+        routes, _ = self.find([straight_route(0)], [slow] + [None] * 7)
+        self.assertEqual([r.duration_hours for r in routes], [2.0, 3.5])
 
     def test_second_request_uses_the_saved_routes(self):
         self.find([straight_route(0), straight_route(0.2), straight_route(-0.2)], [])

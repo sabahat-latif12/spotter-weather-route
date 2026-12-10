@@ -45,11 +45,11 @@ class ExplainTests(SimpleTestCase):
         self.assertEqual(explain(calm, snowy), "Fewest Severe miles: 0 against 42 on the next best route.")
 
     def test_time(self):
-        self.assertIn("fastest", explain(score([(LOW, 1)], 5), score([(LOW, 1)], 6)))
+        self.assertIn("faster", explain(score([(LOW, 1)], 5), score([(LOW, 1)], 6)))
 
     def test_identical_routes_do_not_crash(self):
         same = score([(LOW, 1)], 5)
-        self.assertIn("fastest", explain(same, same))
+        self.assertIn("faster", explain(same, same))
 
     def test_only_one_route(self):
         self.assertIn("only route", explain(score([(LOW, 1)], 5), None))

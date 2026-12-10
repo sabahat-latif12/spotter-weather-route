@@ -7,6 +7,8 @@ FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
 DEBUG = os.environ.get("DEBUG", "1") == "1"
 SECRET_KEY = os.environ.get("SECRET_KEY") or ("local-development-only" if DEBUG else None)
 ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+if "RENDER_EXTERNAL_HOSTNAME" in os.environ:  # set by Render, where the live site runs
+    ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
 
 INSTALLED_APPS = ["rest_framework", "planner"]
 MIDDLEWARE = [

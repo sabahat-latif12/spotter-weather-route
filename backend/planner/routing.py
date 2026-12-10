@@ -17,12 +17,16 @@ from .geo import METERS_PER_MILE, cumulative_miles, miles_between
 
 ROUTES_WANTED = 3
 CACHE_SECONDS = 60 * 60 * 24
-MAX_SLOWDOWN = 1.4  # an extra route may take up to 40% longer than the fastest
-MAX_SHARED = 0.8  # two routes are "the same" if they share more road than this
+# An extra route may take up to 40% longer than the fastest, and share up to 80% of its road.
+# Where there are few roads that finds nothing, so we also keep the best of what is left over.
+MAX_SLOWDOWN = 1.4
+MAX_SHARED = 0.8
+LOOSE_SLOWDOWN = 2.0
+LOOSE_SHARED = 0.9
 SAME_ROAD_MILES = 1.5
 
 # Where to push the route aside: (how far along, how far sideways), as fractions of the trip.
-SIDE_POINTS = [(0.5, 0.12), (0.5, -0.12), (0.35, 0.2), (0.65, -0.2), (0.35, -0.2), (0.65, 0.2)]
+SIDE_POINTS = [(0.5, 0.12), (0.5, -0.12), (0.35, 0.2), (0.65, -0.2), (0.35, -0.2), (0.65, 0.2), (0.5, 0.35), (0.5, -0.35)]
 
 
 @dataclass(frozen=True)
@@ -71,11 +75,21 @@ def _find_routes(start, finish):
     if routes[0].distance_miles < 1:
         raise TripError("The origin and destination are the same place.")
 
+    leftovers = []
     for side_point in _side_points(routes[0], start, finish):
         if len(routes) >= ROUTES_WANTED:
             break
         route = _route_through(start, side_point, finish)
-        if route and route.duration_hours <= routes[0].duration_hours * MAX_SLOWDOWN and _is_different(route, routes):
+        if route is None:
+            continue
+        if route.duration_hours <= routes[0].duration_hours * MAX_SLOWDOWN and _is_different(route, routes):
+            routes.append(route)
+        else:
+            leftovers.append(route)
+
+    for route in sorted(leftovers, key=lambda r: r.duration_hours):
+        is_ok = route.duration_hours <= routes[0].duration_hours * LOOSE_SLOWDOWN
+        if is_ok and _is_different(route, routes, LOOSE_SHARED):
             routes.append(route)
     return sorted(routes[:ROUTES_WANTED], key=lambda r: r.duration_hours)
 
@@ -94,15 +108,14 @@ def _side_points(route, start, finish):
 def _route_through(start, via, finish):
     """Route via a point, without the detour down side roads to reach that exact point."""
     try:
-        route, via_mile = _fetch_via(start, via, finish)
-        turnoff = _turnoff(route, via_mile)
-        if turnoff is not None:
-            route, via_mile = _fetch_via(start, turnoff, finish)
-            if _turnoff(route, via_mile) is not None:
-                return None
+        for _ in range(3):
+            route, via_mile = _fetch_via(start, via, finish)
+            via = _turnoff(route, via_mile)
+            if via is None:
+                return route
     except ServiceDown:
-        return None  # an extra route is nice to have, so never fail the trip over one
-    return route
+        pass  # an extra route is nice to have, so never fail the trip over one
+    return None
 
 
 def _turnoff(route, via_mile, reach_miles=40, spacing=0.2, same_spot_miles=0.15, ignore_miles=1.5):
@@ -121,8 +134,8 @@ def _turnoff(route, via_mile, reach_miles=40, spacing=0.2, same_spot_miles=0.15,
     return route.position_at(before[i[widest]])
 
 
-def _is_different(route, others):
-    return all(_shared(route, other) <= MAX_SHARED for other in others)
+def _is_different(route, others, max_shared=MAX_SHARED):
+    return all(_shared(route, other) <= max_shared for other in others)
 
 
 def _shared(route, other):
