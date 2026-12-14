@@ -5,6 +5,8 @@ routes using the forecast for the time the truck will actually reach each point.
 
 Built with React, TypeScript and MapLibre on the front, and Django on the back.
 
+**Live:** https://safe-haul-roan.vercel.app
+
 ## Run it
 
 Needs Python 3.12+ and Node 22+. No API keys and no database.
@@ -90,6 +92,13 @@ load on the same trip takes about 0.1 seconds, because routes and forecasts are 
 Open-Meteo's free plan allows 600 locations a minute. Nearby checkpoints share weather, so I group
 them into grid squares and ask once per square: about 7 miles wide on a 500 mile trip, and up to 70
 miles wide coast to coast. That keeps every trip under 300 locations.
+
+## Hosting
+
+The live site runs on Vercel: the React app is served as static files, and `api/index.py` runs the
+Django API as a serverless function. The `Dockerfile` runs the same app as one server anywhere else.
+On Vercel the cache lives in each function instance, so a repeat trip is fast only when it reaches a
+warm instance.
 
 ## Limits
 

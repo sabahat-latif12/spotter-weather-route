@@ -1,0 +1,6 @@
+backend/.venv
+**/node_modules
+frontend/dist
+**/__pycache__
+*.sqlite3
+Dockerfile
